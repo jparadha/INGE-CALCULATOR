@@ -1,9 +1,14 @@
 
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F5F7FB"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:clipToPadding="false"
+    android:focusableInTouchMode="true"
+    android:descendantFocusability="afterDescendants">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -96,7 +101,9 @@
                 android:inputType="text"
                 android:padding="12dp"
                 android:textColor="#17365D"
-                android:textColorHint="#94A3B8" />
+                android:textColorHint="#94A3B8"
+                android:singleLine="true"
+                android:imeOptions="actionDone" />
 
             <Button
                 android:id="@+id/btnConvertir"
@@ -180,7 +187,9 @@
                 android:inputType="text"
                 android:padding="12dp"
                 android:textColor="#17365D"
-                android:textColorHint="#94A3B8" />
+                android:textColorHint="#94A3B8"
+                android:singleLine="true"
+                android:imeOptions="actionNext" />
 
             <EditText
                 android:id="@+id/etNumero2"
@@ -191,7 +200,9 @@
                 android:inputType="text"
                 android:padding="12dp"
                 android:textColor="#17365D"
-                android:textColorHint="#94A3B8" />
+                android:textColorHint="#94A3B8"
+                android:singleLine="true"
+                android:imeOptions="actionDone" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -234,6 +245,7 @@
 
         </LinearLayout>
 
+        <!-- Pie de aplicación -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
