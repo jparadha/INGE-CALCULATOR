@@ -1,13 +1,25 @@
 
 package com.example.javier_parada_herpm1305_23
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import java.math.BigInteger
 
 class MainActivity : AppCompatActivity() {
@@ -21,14 +33,55 @@ class MainActivity : AppCompatActivity() {
     private lateinit var etNumero2: EditText
     private lateinit var tvResultadoOperacion: TextView
 
+    // DATOS DE NOTIFICACIONES
+
+    private val canalNotificaciones = "inge_calculator_channel"
+    private var contadorNotificaciones = 1000
+
+    private var tituloPendiente: String? = null
+    private var mensajePendiente: String? = null
+
+    // SOLICITUD DEL PERMISO DE NOTIFICACIONES
+
+    private val solicitarPermisoNotificaciones =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { concedido ->
+
+            if (concedido) {
+
+                val titulo = tituloPendiente
+                val mensaje = mensajePendiente
+
+                if (titulo != null && mensaje != null) {
+                    mostrarNotificacion(titulo, mensaje)
+                }
+
+            } else {
+
+                Toast.makeText(
+                    this,
+                    "No se concedió el permiso para las notificaciones",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+
+            tituloPendiente = null
+            mensajePendiente = null
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContentView(R.layout.activity_main)
 
+        crearCanalNotificaciones()
+
         inicializarComponentes()
         configurarEventos()
     }
+
+    // INICIALIZACION DE COMPONENTES
 
     private fun inicializarComponentes() {
 
@@ -41,6 +94,8 @@ class MainActivity : AppCompatActivity() {
         etNumero2 = findViewById(R.id.etNumero2)
         tvResultadoOperacion = findViewById(R.id.tvResultadoOperacion)
     }
+
+    // CONFIGURACION DE EVENTOS
 
     private fun configurarEventos() {
 
@@ -106,6 +161,13 @@ class MainActivity : AppCompatActivity() {
 
             tvResultadoConversion.text = "Resultado: $resultado"
 
+            // NOTIFICACION DE CONVERSION EXITOSA
+
+            enviarNotificacion(
+                "Conversión completada",
+                "El resultado de la conversión es: $resultado"
+            )
+
         } catch (e: IllegalArgumentException) {
 
             mostrarErrorConversion(e.message ?: "Número inválido")
@@ -169,6 +231,13 @@ class MainActivity : AppCompatActivity() {
             tvResultadoOperacion.text =
                 "Resultado: $numero1 $operacion $numero2 = $resultadoFinal"
 
+            // NOTIFICACION DE OPERACION EXITOSA
+
+            enviarNotificacion(
+                "Operación completada",
+                "$numero1 $operacion $numero2 = $resultadoFinal"
+            )
+
         } catch (e: ArithmeticException) {
 
             mostrarErrorOperacion(
@@ -222,6 +291,104 @@ class MainActivity : AppCompatActivity() {
                     "El número decimal es demasiado grande"
                 )
         }
+    }
+
+    // CREACION DEL CANAL DE NOTIFICACIONES
+
+    private fun crearCanalNotificaciones() {
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
+            val canal = NotificationChannel(
+                canalNotificaciones,
+                "Notificaciones de INGE CALCULATOR",
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+
+                description =
+                    "Notificaciones sobre conversiones y operaciones realizadas"
+            }
+
+            val administrador = getSystemService(
+                Context.NOTIFICATION_SERVICE
+            ) as NotificationManager
+
+            administrador.createNotificationChannel(canal)
+        }
+    }
+
+    // ENVIO Y VERIFICACION DE NOTIFICACIONES
+
+    private fun enviarNotificacion(
+        titulo: String,
+        mensaje: String
+    ) {
+
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+
+            tituloPendiente = titulo
+            mensajePendiente = mensaje
+
+            solicitarPermisoNotificaciones.launch(
+                Manifest.permission.POST_NOTIFICATIONS
+            )
+
+            return
+        }
+
+        mostrarNotificacion(titulo, mensaje)
+    }
+
+    // CONSTRUCCION DE LA NOTIFICACION
+
+    private fun mostrarNotificacion(
+        titulo: String,
+        mensaje: String
+    ) {
+
+        val intent = Intent(this, MainActivity::class.java).apply {
+
+            flags =
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            contadorNotificaciones,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or
+                    PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val notificacion = NotificationCompat.Builder(
+            this,
+            canalNotificaciones
+        )
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle(titulo)
+            .setContentText(mensaje)
+            .setStyle(
+                NotificationCompat.BigTextStyle()
+                    .bigText(mensaje)
+            )
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        NotificationManagerCompat.from(this).notify(
+            contadorNotificaciones,
+            notificacion
+        )
+
+        contadorNotificaciones++
     }
 
     // MENSAJES DE ERROR
